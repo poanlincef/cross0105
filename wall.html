@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全中門同工回應牆</title>
+<style>
+:root{--deep:#173f55;--blue:#1a6a88;--orange:#efa147;--rust:#a85510}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--deep)}
+#stage{position:absolute;width:1920px;height:1080px;left:50%;bottom:0;transform-origin:50% 100%}
+#corner{position:absolute;left:-92px;bottom:-96px;width:440px;height:508px;background:url(corner.webp) center/cover;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#event{position:absolute;left:34px;top:196px;width:286px;text-align:center;font-size:29px;font-weight:900;line-height:1.3;color:var(--blue);white-space:nowrap}
+#logo{position:absolute;left:34px;top:44px;width:286px}
+h1{position:absolute;top:44px;font-size:44px;line-height:1.25;font-weight:900;color:var(--blue);white-space:nowrap}
+.n{position:absolute;top:106px;font-size:24px;color:#4b6875;font-variant-numeric:tabular-nums}
+#h1,#n1{left:374px}#h2,#n2{left:1064px}
+#feel{position:absolute;left:372px;top:160px;width:640px;height:896px}
+.hex{position:absolute;left:0;top:0;transition:transform .7s cubic-bezier(.2,.8,.2,1),width .7s,height .7s,opacity .4s;cursor:pointer}
+.hex svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hex .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:800;line-height:1.25}
+.hex .t{overflow-wrap:anywhere;text-wrap:balance}
+.hex .who{font-size:20px;font-weight:500;color:var(--blue);margin-top:4px;white-space:nowrap;max-width:68%;overflow:hidden;text-overflow:ellipsis}
+.hex.many .who{color:var(--deep);font-weight:800;font-size:24px}
+.hex.off{opacity:0;pointer-events:none}
+.pop>*{animation:pop .7s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+#pray{position:absolute;left:1056px;top:150px;width:840px;height:930px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14px);mask-image:linear-gradient(transparent,#000 14px)}
+#roll{position:absolute;inset:0;transition:opacity .5s}
+.card{position:absolute;top:0;width:404px;background:#faf3e0;border-radius:12px;padding:20px 22px;font-size:27px;line-height:1.5;transition:transform .8s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.card p{white-space:pre-wrap;overflow-wrap:anywhere}
+.card .who{font-size:22px;color:var(--rust);font-weight:700;text-align:right;margin-top:6px}
+.card.new{animation:warm 5s}
+@keyframes warm{0%{opacity:0}12%,60%{opacity:1;background:#ffe7c4}}
+#join{position:absolute;left:56px;top:262px;width:242px;background:none;border:0;padding:0;text-align:center;cursor:pointer;font:inherit;color:var(--blue)}
+#qr{margin:0 0 14px}#qr svg{display:block;width:100%;height:auto}
+#join b{font-size:26px;line-height:1.35;display:block}
+#note{position:absolute;left:56px;width:242px;top:566px;text-align:center;font-size:18px;color:#fff;background:#173f55;border-radius:6px;padding:1px 4px}
+#note:empty{display:none}
+#big{position:fixed;inset:0;background:#0f3e55e6;display:none;align-items:center;justify-content:center;padding:5vmin;cursor:pointer}
+#big.on{display:flex}
+#big>div{background:#fff;border-radius:2vmin;padding:6vmin 7vmin;max-width:86vw;max-height:90vh;overflow:auto;text-align:left}
+#big p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:5.2vmin;line-height:1.55;font-weight:700}
+#big .who{font-size:3.6vmin;color:var(--rust);text-align:right;margin-top:2vmin}
+#big svg{display:block;width:62vmin;height:62vmin;margin:0 auto}
+#big .cap{text-align:center;font-size:4.4vmin;font-weight:800;color:var(--blue)}
+#big .url{text-align:center;font-size:2.6vmin;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.pop>*,.card.new{animation:none}.hex,.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="corner"></div>
+  <img id="logo" src="logo.png" alt="CROSS Back to the Village 第七屆全國中學門徒營">
+  <div id="event">0105 全體同工說明會</div>
+  <h1 id="h1"></h1><div class="n" id="n1"></div>
+  <h1 id="h2"></h1><div class="n" id="n2"></div>
+  <div id="feel"></div>
+  <div id="pray"><div id="roll"></div></div>
+  <button id="join" type="button" title="點一下放大 QR Code">
+    <div id="qr"></div><b>手機掃描，寫下回應</b>
+  </button>
+  <div id="note" role="status"></div>
+</div>
+<div id="big"><div></div></div>
+<script src="config.js"></script>
+<script src="qrcode.js"></script>
+<script>
+const $=s=>document.querySelector(s), URL_=(window.SCRIPT_URL||'').trim(), DEMO=/[?&]demo/.test(location.search);
+const el=(c,t)=>{const e=document.createElement('div');e.className=c;if(t!=null)e.textContent=t;return e};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('#h1').textContent=window.Q1; $('#h2').textContent=window.Q2;
+
+/* ---- 畫面縮放 ---- */
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translateX(-50%) scale(${k})`}
+addEventListener('resize',fit); fit();
+for(const id of['h1','h2']){const h=$('#'+id),w=id==='h1'?640:824;if(h.scrollWidth>w)h.style.fontSize=Math.floor(44*w/h.scrollWidth)+'px'}
+
+/* ---- QR Code ---- */
+const joinUrl=new URL('./',location.href).href;
+function qrSvg(){const q=qrcode(0,'M');q.addData(joinUrl);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+$('#qr').innerHTML=qrSvg();
+
+/* ---- 放大 ---- */
+const big=$('#big');
+function zoom(text,who){const d=big.firstElementChild;d.innerHTML='';const p=document.createElement('p');p.textContent=text;d.append(p);if(who)d.append(el('who',who));big.classList.add('on')}
+$('#join').onclick=()=>{const d=big.firstElementChild;d.innerHTML=qrSvg();d.append(el('cap','手機掃描，寫下回應'),el('url',joinUrl));d.firstElementChild.style.marginBottom='2vmin';big.classList.add('on');$('#join').blur()};
+big.onclick=()=>big.classList.remove('on');
+addEventListener('keydown',e=>{if(e.key==='Escape')big.classList.remove('on')});
+
+/* ---- 第一題：六角形 ---- */
+const FW=640,FH=896,GAP=10,MIN=230; let groups=new Map(), page=0, pages=1, cap=1, holdUntil=0;
+const keyOf=t=>t.replace(/[\s。．.！!～~，,、⋯…]+/g,'').toLowerCase()||t;
+function slots(w){
+  const h=w*1.1547, pitch=h*.75+GAP*.87, rows=Math.floor((FH-h)/pitch)+1, c=Math.floor((FW+GAP)/(w+GAP)), out=[];
+  const full=c*(w+GAP)-GAP, shift=(w+GAP)/2, roomy=full+shift<=FW, x0=(FW-full-(roomy?shift:0))/2;
+  for(let r=0;r<rows;r++){const odd=r%2, n=odd&&!roomy?c-1:c; for(let i=0;i<n;i++) out.push([x0+(odd?shift:0)+i*(w+GAP), r*pitch])}
+  return out;
+}
+// 實際量文字高度，字多就縮小，直到放得進六角形
+const fonts=new Map();
+function setFont(t,w,two){
+  const key=t.textContent+'|'+w+two; t.style.maxWidth=w*.8+'px'; t.style.width='max-content';
+  let f=fonts.get(key);
+  if(!f){
+    const bh=w*1.1547*(two?.5:.58), n=Array.from(t.textContent).length;
+    f=Math.floor(w*(n<=4?.24:n<=8?.19:n<=14?.15:.12));
+    for(;f>18;f--){t.style.fontSize=f+'px';if(t.offsetHeight<=bh&&t.scrollWidth<=w*.8+1)break}
+    fonts.set(key,f);
+  }
+  t.style.fontSize=f+'px';
+}
+function layoutFeel(){
+  const list=[...groups.values()], n=list.length;
+  let w=300, s=slots(w);
+  while(s.length<n&&w>MIN){w=Math.max(MIN,w-10);s=slots(w)}
+  cap=s.length; pages=Math.max(1,Math.ceil(n/cap)); if(page>=pages)page=0;
+  const start=Math.max(0,Math.min(page*cap,n-cap));   // 最後一頁也排滿
+  list.forEach((g,i)=>{
+    const on=i>=start&&i<start+cap, [x,y]=s[on?i-start:i%cap], e=g.el, many=g.items.length>1, who=many?`${g.items.length} 則`:g.items[0].name;
+    e.style.width=w+'px'; e.style.height=w*1.1547+'px'; e.style.transform=`translate(${x}px,${y}px)`;
+    e.classList.toggle('many',many); e.classList.toggle('off',!on);
+    e.querySelector('polygon').style.cssText=many?'fill:#efa147;stroke:#efa147':'fill:#dff1f7;stroke:#dff1f7';
+    const t=e.querySelector('.t'); t.textContent=g.items[0].text; setFont(t,w,!!who);
+    e.querySelector('.who').textContent=who; e.querySelector('.who').hidden=!who;
+  });
+}
+function addFeel(it){
+  const k=keyOf(it.text); let g=groups.get(k);
+  if(!g){
+    const e=el('hex pop'); e.innerHTML='<svg viewBox="0 0 100 115.47"><polygon points="50,3 97.4,30.4 97.4,85.1 50,112.5 2.6,85.1 2.6,30.4" stroke-width="5" stroke-linejoin="round"/></svg><div class="in"><div class="t"></div><div class="who"></div></div>';
+    g={el:e,items:[]}; groups.set(k,g); $('#feel').append(e);
+    e.onclick=()=>zoom(g.items[0].text,g.items.map(i=>i.name).filter(Boolean).join('、'));
+  }else{g.el.classList.remove('pop');void g.el.offsetWidth;g.el.classList.add('pop')}
+  g.items.push(it);
+  layoutFeel(); page=Math.floor([...groups.keys()].indexOf(k)/cap); holdUntil=Date.now()+8000; layoutFeel();
+}
+setInterval(()=>{if(pages>1&&Date.now()>holdUntil){page=(page+1)%pages;holdUntil=Date.now()+8000;layoutFeel()}},500);
+
+/* ---- 第二題：禱告卡片 ---- */
+const cols=[[],[]], VIEW=930; let y=0, target=null, rollH=0, pauseUntil=0;
+function layoutPray(){
+  rollH=0;
+  cols.forEach((c,ci)=>{let t=10;for(const o of c){o.el.style.transform=`translate(${8+ci*422}px,${t}px)`;t+=o.el.offsetHeight+18}c.h=t;rollH=Math.max(rollH,t)});
+}
+function addPray(it,fresh){
+  const e=el('card'+(fresh?' new':'')), p=document.createElement('p'); p.textContent=it.text; e.append(p); if(it.name)e.append(el('who',it.name));
+  e.onclick=()=>zoom(it.text,it.name);
+  const c=(cols[0].h||0)<=(cols[1].h||0)?cols[0]:cols[1];
+  e.style.transform=`translate(${8+cols.indexOf(c)*422}px,-60px)`; $('#roll').append(e); void e.offsetWidth;
+  c.unshift({id:it.id,el:e}); layoutPray();
+  target=0; pauseUntil=Date.now()+6000;
+}
+let last=performance.now(), fading=false;
+(function tick(now){
+  const dt=Math.min(.1,(now-last)/1000); last=now;
+  const max=Math.max(0,rollH+24-VIEW);
+  if(target===0){y+=(0-y)*Math.min(1,dt*5);if(y<1){y=0;target=null}}
+  else if(!max) y=0;
+  else if(!fading&&!big.classList.contains('on')&&Date.now()>pauseUntil){
+    if(y<max) y=Math.min(max,y+dt*32), y===max&&(pauseUntil=Date.now()+5000);
+    else{fading=true;$('#roll').style.opacity=0;setTimeout(()=>{y=0;pauseUntil=Date.now()+6000;$('#roll').style.opacity=1;fading=false},550)}
+  }
+  $('#roll').style.transform=`translateY(${-y}px)`;
+  requestAnimationFrame(tick);
+})(last);
+
+/* ---- 同步 ---- */
+const seen=new Map(); let first=true, queue=[];
+function counts(){let a=0,b=0;seen.forEach(i=>i.q==='q1'?a++:b++);$('#n1').textContent=a?`${a} 則回應`:'';$('#n2').textContent=b?`${b} 則回應`:''}
+function apply(items){
+  const ids=new Set(items.map(i=>i.id));
+  queue=queue.filter(i=>ids.has(i.id));
+  let gone=false;
+  for(const id of [...seen.keys()]) if(!ids.has(id)){
+    seen.delete(id); gone=true;
+    for(const [k,g] of groups){g.items=g.items.filter(i=>i.id!==id);if(!g.items.length){g.el.remove();groups.delete(k)}}
+    cols.forEach(c=>{const i=c.findIndex(o=>o.id===id);if(i>=0){c[i].el.remove();c.splice(i,1)}});
+  }
+  if(gone){layoutFeel();layoutPray();counts()}
+  const waiting=new Set(queue.map(i=>i.id));
+  for(const it of items) if(!seen.has(it.id)&&!waiting.has(it.id)){waiting.add(it.id);queue.push(it)}
+  if(first){first=false;while(queue.length)show(queue.shift(),false)}
+}
+function show(it,fresh){seen.set(it.id,it);it.q==='q1'?addFeel(it):addPray(it,fresh);counts()}
+// 新回應一則一則冒出來；一次湧進很多時自動加快
+(async()=>{for(;;){if(queue.length)show(queue.shift(),true);await wait(queue.length>12?150:queue.length?450:200)}})();
+
+async function load(){
+  if(DEMO) return demo();
+  if(!URL_){try{return JSON.parse(localStorage.getItem('qzm-local')||'[]')}catch(e){return []}}
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(URL_+(URL_.includes('?')?'&':'?')+'t='+Date.now(),{signal:c.signal});const d=await r.json();if(!d.ok)throw 0;return d.items}finally{clearTimeout(t)}
+}
+(async()=>{let bad=0;
+  if(DEMO)$('#note').textContent='示範資料'; else if(!URL_)$('#note').textContent='試用模式';
+  for(;;){
+    try{apply(await load());if(bad>=3)$('#note').textContent='';bad=0}
+    catch(e){if(++bad>=3)$('#note').textContent='重新連線中'}
+    await wait(URL_?2000:1000);
+  }})();
+
+/* ---- 示範資料（網址後面加 ?demo 才會用到） ---- */
+const D=[['q1','期待',''],['q1','有點緊張','示範甲'],['q2','求主預備每一個來到營會的學生，也預備我們的心。',''],['q1','期待！','示範乙'],['q1','說真的有點擔心，但看到大家一起擺上，就覺得神真的在帶領我們','示範己'],['q2','親愛的同工，謝謝你這幾個月的擺上。累的時候記得，你不是一個人在服事。','示範乙'],['q1','感恩',''],['q1','又期待又怕受傷害','示範丙'],['q2','主啊，求你親自掌權，讓學生在十字架前遇見你。求你賜給輔導智慧和耐心，保守每一位同工的身體，在忙碌裡仍然常常安靜在你面前。奉主耶穌的名禱告，阿們。',''],['q1','期待',''],['q1','需要多禱告','示範丁'],['q2','願天氣晴朗，大家平安進站！','示範甲'],['q1','好期待看到學生進站的那一刻，希望他們都能在這裡遇見耶穌！',''],['q2','求神使我們彼此相愛，讓學生從我們中間看見耶穌的樣子。','示範戊'],['q1','需要睡飽',''],['q2','加油！我們一起回到十架的起點。',''],['q1','感恩','示範戊']];
+let t0=Date.now();
+function demo(){const n=Math.min(D.length,Math.floor((Date.now()-t0)/900));return D.slice(0,n).map((d,i)=>({id:'d'+i,q:d[0],text:d[1],name:d[2]}))}
+</script>
+</body>
+</html>
