@@ -119,7 +119,7 @@ function setFont(t,w,two){
   }
   t.style.fontSize=f+'px';
 }
-function put(g,i,how){shown[i]=g;g.slot=i;g.seen=++turn;g.how=how}
+function put(g,i,how){shown[i]=g;g.slot=i;g.seen=++turn;g.how=how;g.at=how==='pop'?Date.now():0}
 // 下一個上場的：最久沒出現的
 const nextUp=()=>[...groups.values()].filter(g=>g.slot<0).sort((a,b)=>a.seen-b.seen)[0];
 function layoutFeel(){
@@ -157,11 +157,29 @@ function addFeel(it,fresh){
     const old=shown.reduce((a,b)=>b.seen<a.seen?b:a); const i=old.slot; old.slot=-1; put(g,i,'pop'); layoutFeel();
   }else if(g.items.length>1){g.seen=++turn;g.el.classList.remove('pop','swap');void g.el.offsetWidth;g.el.classList.add('pop')}
 }
-// 放不下時，一次換一個，從放最久的開始輪
+// 放不下時一次換一個：上三排一組、下面幾排一組，組內隨機跳著換，換完一組再換下一組
+let order=[], band=0, orderCap=0;
+function bands(){
+  const w=parseFloat(shown[0].el.style.width), s=slots(w), ys=[...new Set(s.map(p=>p[1]))], R=ys.length, cut=[];
+  for(let r=0;r<R;){const left=R-r, k=left<=4&&r>0||left<=3?left:3; cut.push([r,r+k]); r+=k}
+  return {w,s,list:cut.map(([a,b])=>s.map((p,i)=>i).filter(i=>{const r=ys.indexOf(s[i][1]);return r>=a&&r<b}))};
+}
+// 隨機排序，而且連續兩個盡量不相鄰，看起來才會跳
+function hop(ids,s,w){
+  const near=(a,b)=>Math.hypot(s[a][0]-s[b][0],s[a][1]-s[b][1])<w*1.15; let best=ids, low=1e9;
+  for(let t=0;t<3000&&low;t++){
+    const o=ids.slice(); for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+    const bad=o.reduce((n,x,i)=>n+(i&&near(o[i-1],x)?1:0),0); if(bad<low){low=bad;best=o}
+  }
+  return best;
+}
 setInterval(()=>{
   if(groups.size<=cap||big.classList.contains('on')||queue.length) return;
-  const g=nextUp(); if(!g) return;
-  const old=shown.reduce((a,b)=>b.seen<a.seen?b:a), i=old.slot; old.slot=-1; put(g,i,'swap'); layoutFeel();
+  if(orderCap!==cap){order=[];band=0;orderCap=cap}
+  if(!order.length){const b=bands(); order=hop(b.list[band%b.list.length],b.s,b.w); band=(band+1)%b.list.length}
+  let i; do i=order.shift(); while(i!==undefined&&Date.now()-shown[i].at<8000);   // 剛出現的先留著讓人看
+  const g=nextUp(); if(i===undefined||!g) return;
+  shown[i].slot=-1; put(g,i,'swap'); layoutFeel();
 },SWAP);
 
 /* ---- 第二題：禱告卡片 ---- */
